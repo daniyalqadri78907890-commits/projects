@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Survey Admin Panel</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f0f2f5; margin:0; padding:0; display:flex; justify-content:center; align-items:flex-start; min-height:100vh; }
+  .container { background: white; padding: 20px; border-radius: 10px; margin-top: 30px; width: 100%; max-width: 800px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+  h2 { text-align: center; }
+  input, select, textarea, button { width: 100%; padding: 10px; margin: 8px 0; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box; }
+  button { background: #007bff; color: white; border: none; cursor: pointer; }
+  button:hover { background: #0056b3; }
+  .hidden { display: none; }
+  .question-item { border-bottom: 1px solid #ccc; padding: 10px 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Admin Login -->
+  <div id="admin-login">
+    <h2>Admin Login</h2>
+    <input type="text" id="admin-username" placeholder="Username">
+    <input type="password" id="admin-password" placeholder="Password">
+    <button onclick="loginAdmin()">Login</button>
+  </div>
+
+  <!-- Admin Dashboard -->
+  <div id="admin-dashboard" class="hidden">
+    <h2>Admin Dashboard</h2>
+
+    <!-- Add Question -->
+    <h3>Add Survey Question</h3>
+    <input type="text" id="question-text" placeholder="Enter question">
+    <select id="question-type">
+      <option value="multiple">Multiple Choice</option>
+      <option value="single">True/False</option>
+      <option value="data">Information Only</option>
+    </select>
+    <input type="text" id="options" placeholder="Options (comma separated for Multiple) or leave blank">
+    <input type="text" id="fail-response" placeholder="Fail Response (optional)">
+    <button onclick="addQuestion()">Add Question</button>
+
+    <h3>Questions List</h3>
+    <div id="question-list"></div>
+
+    <h3>User Reports</h3>
+    <table id="user-reports">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Answers</th>
+          <th>Result</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+  const ADMIN_USERNAME = "admin";
+  const ADMIN_PASSWORD = "admin123";
+
+  // Admin Login
+  function loginAdmin() {
+    const username = document.getElementById('admin-username').value;
+    const password = document.getElementById('admin-password').value;
+
+    if(username === ADMIN_USERNAME && password === ADMIN_PASSWORD){
+      document.getElementById('admin-login').classList.add('hidden');
+      document.getElementById('admin-dashboard').classList.remove('hidden');
+      loadQuestions();
+      loadReports();
+    } else {
+      alert("Invalid credentials");
+    }
+  }
+
+  // Add Question
+  function addQuestion() {
+    const text = document.getElementById('question-text').value.trim();
+    const type = document.getElementById('question-type').value;
+    const options = document.getElementById('options').value.trim();
+    const fail = document.getElementById('fail-response').value.trim();
+
+    if(!text){
+      alert("Question cannot be empty");
+      return;
+    }
+
+    const questions = JSON.parse(localStorage.getItem('surveyQuestions') || '[]');
+    questions.push({text, type, options: options.split(','), fail});
+    localStorage.setItem('surveyQuestions', JSON.stringify(questions));
+
+    document.getElementById('question-text').value = '';
+    document.getElementById('options').value = '';
+    document.getElementById('fail-response').value = '';
+
+    loadQuestions();
+  }
+
+  // Load Questions
+  function loadQuestions() {
+    const questions = JSON.parse(localStorage.getItem('surveyQuestions') || '[]');
+    const listDiv = document.getElementById('question-list');
+    listDiv.innerHTML = '';
+    questions.forEach((q, i) => {
+      listDiv.innerHTML += `<div class="question-item">
+        <strong>Q${i+1} (${q.type})</strong>: ${q.text} <br>
+        Options: ${q.options.join(', ')} <br>
+        Fail Response: ${q.fail || 'N/A'}
+      </div>`;
+    });
+  }
+
+  // Load User Reports
+  function loadReports() {
+    const reports = JSON.parse(localStorage.getItem('userReports') || '[]');
+    const tbody = document.querySelector('#user-reports tbody');
+    tbody.innerHTML = '';
+    reports.forEach(user => {
+      tbody.innerHTML += `<tr>
+        <td>${user.name}</td>
+        <td>${user.email}</td>
+        <td>${JSON.stringify(user.answers)}</td>
+        <td>${user.result}</td>
+      </tr>`;
+    });
+  }
+  
+</script>
+</body>
+</html>
